@@ -28,6 +28,8 @@ tempfile = "3"
 eframe = { version = "0.31.1", default-features = false, features = ["glow", "default_fonts"] }
 egui = "0.31.1"
 rfd = "0.16"
+wry = "=0.55.1"
+tao = "0.35"
 
 [profile.release]
 lto = true

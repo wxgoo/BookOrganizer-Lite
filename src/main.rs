@@ -7,6 +7,7 @@ mod calibre_cli;
 mod content_dedup;
 mod gui;
 mod index;
+mod manual_window;
 mod ocr;
 mod online;
 mod settings;
@@ -32,6 +33,8 @@ enum Commands {
         #[arg(long)]
         data: Option<PathBuf>,
     },
+    /// 打开使用手册窗口（由 GUI 内部调用）
+    Manual,
     /// 启动本地网页工作台（默认 127.0.0.1:17321）
     Serve {
         #[arg(long, default_value_t = 17321)]
@@ -159,6 +162,7 @@ fn main() -> Result<(), String> {
     let cli = Cli::parse();
     let command = cli.command.unwrap_or(Commands::Gui { root: None, data: None });
     match command {
+        Commands::Manual => manual_window::run_manual_blocking(gui::MANUAL_HTML.to_owned()).map(|_| ()),
         Commands::Gui { root, data } => {
             let state = AppState::new(default_data_dir(data))?;
             gui::run_gui(state, root)

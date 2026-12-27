@@ -364,7 +364,21 @@ D:\图书工具集\cwa\
 <span class="cm"># 访问 http://localhost:8083  默认 admin / admin123，首次登录立即改密</span>
 </pre>
 
-  <h4>8.2 推荐工作流</h4>
+  <h4>8.2 托盘助手（开机自启，推荐）</h4>
+  <p>随工具集附带 <code class="inline">D:\图书工具集\CwaTray\target\release\cwa-tray.exe</code>——双击一次即可：
+     自动拉起 Docker Desktop → 执行 <code class="inline">docker compose up -d</code> → 服务就绪后驻留系统托盘。</p>
+  <ul>
+    <li><b>托盘图标颜色</b>：绿色 = 服务可访问；黄色 = 启动中；红色 = 已停止；</li>
+    <li><b>右键菜单</b>：打开 CWA 网页 / 启动服务 / 停止服务 / 重启服务 / <b>开机自启</b>（勾选后写入注册表 Run 键）/ 退出助手；</li>
+    <li>退出助手<b>不会停止</b> CWA 服务；再次双击 exe 也不会产生重复实例；</li>
+    <li>运行日志在 <code class="inline">D:\图书工具集\cwa\tray-logs\cwa-tray.log</code>。</li>
+  </ul>
+  <div class="warn">国内网络拉取 CWA 镜像需走镜像源（Docker Hub 被污染时可直接拉不到）：
+     <code class="inline">docker pull docker.1ms.run/crocodilestick/calibre-web-automated:latest</code>，
+     然后 <code class="inline">docker tag docker.1ms.run/crocodilestick/calibre-web-automated:latest crocodilestick/calibre-web-automated:latest</code>。
+     镜像在本地后，托盘助手启动服务不再依赖外网。</div>
+
+  <h4>8.3 推荐工作流</h4>
   <ol>
     <li><b>书格预检</b>：对旧书库跑「导出预检双报告」，人工确认字节重复与内容重复；</li>
     <li><b>书格整理</b>：执行整理入库，得到结构化、文件名干净的书库；</li>

@@ -5,6 +5,7 @@ use crate::content_dedup::{self, RetainPolicy};
 use eframe::egui::{self, Color32, FontDefinitions, FontFamily, FontId, RichText, Stroke};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 use std::sync::{mpsc, Arc, Mutex};
 
 const BG: Color32 = Color32::from_rgb(245, 247, 250);
@@ -17,7 +18,7 @@ const MUTED: Color32 = Color32::from_rgb(115, 126, 143);
 const LINE: Color32 = Color32::from_rgb(224, 230, 239);
 
 /// 内嵌使用手册（含 base64 插图的单文件 HTML），由侧边栏「使用手册」按钮打开。
-const MANUAL_HTML: &str = include_str!("web/manual.html");
+pub const MANUAL_HTML: &str = include_str!("web/manual.html");
 const OK: Color32 = Color32::from_rgb(28, 150, 92);
 const WARN: Color32 = Color32::from_rgb(208, 132, 28);
 const ERR: Color32 = Color32::from_rgb(206, 62, 62);
@@ -104,6 +105,7 @@ pub struct GuiApp {
     tx: mpsc::Sender<GuiEvent>,
     rx: mpsc::Receiver<GuiEvent>,
     last_poll: f64,
+    manual_open: Arc<AtomicBool>,
 }
 
 #[derive(Default)]
@@ -169,6 +171,7 @@ impl GuiApp {
             tx,
             rx,
             last_poll: 0.0,
+            manual_open: Arc::new(AtomicBool::new(false)),
         };
         if let Some(first) = ui.history.first() {
             let id = first.id.clone();
@@ -496,17 +499,28 @@ impl GuiApp {
             });
     }
 
-    /// 将内嵌手册写出并调用系统默认浏览器打开。
+    /// 以子进程方式在程序内弹出「使用手册」窗口（独立 tao+wry 事件循环），同时
+    /// 把手册副本写入数据目录供离线查阅。
     fn open_manual(&mut self) {
+        if self.manual_open.load(std::sync::atomic::Ordering::Relaxed) {
+            self.notice("使用手册窗口已打开，请在任务栏切换。", false);
+            return;
+        }
         let path = self.state.data_dir.join("使用手册.html");
         if let Err(e) = std::fs::write(&path, MANUAL_HTML) {
             self.notice(format!("写入手册失败：{e}"), true);
             return;
         }
-        match std::process::Command::new("explorer").arg(&path).spawn() {
-            Ok(_) => self.notice("使用手册已在默认浏览器打开。", false),
-            Err(e) => self.notice(format!(
-                "打开浏览器失败：{e}。手册文件位于：{}", path.display()), true),
+        match std::env::current_exe() {
+            Ok(exe) => {
+                self.manual_open.store(true, std::sync::atomic::Ordering::Relaxed);
+                crate::manual_window::open_manual_window(exe, self.manual_open.clone());
+                self.notice("使用手册已在程序内窗口打开。", false);
+            }
+            Err(e) => {
+                self.manual_open.store(false, std::sync::atomic::Ordering::Relaxed);
+                self.notice(format!("无法定位程序自身：{e}"), true);
+            }
         }
     }
 

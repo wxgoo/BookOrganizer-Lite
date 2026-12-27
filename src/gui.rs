@@ -15,6 +15,9 @@ const ACCENT_DARK: Color32 = Color32::from_rgb(32, 84, 178);
 const TEXT: Color32 = Color32::from_rgb(35, 43, 56);
 const MUTED: Color32 = Color32::from_rgb(115, 126, 143);
 const LINE: Color32 = Color32::from_rgb(224, 230, 239);
+
+/// 内嵌使用手册（含 base64 插图的单文件 HTML），由侧边栏「使用手册」按钮打开。
+const MANUAL_HTML: &str = include_str!("web/manual.html");
 const OK: Color32 = Color32::from_rgb(28, 150, 92);
 const WARN: Color32 = Color32::from_rgb(208, 132, 28);
 const ERR: Color32 = Color32::from_rgb(206, 62, 62);
@@ -478,6 +481,12 @@ impl GuiApp {
                 ui.add_space(16.0);
                 ui.separator();
                 ui.add_space(10.0);
+                if ui.add(egui::Button::new(
+                    RichText::new("◐  使用手册").size(14.0)
+                        .color(Color32::from_rgb(208, 218, 235))
+                ).fill(Color32::TRANSPARENT).rounding(8.0).min_size(egui::vec2(168.0, 38.0))).clicked() {
+                    self.open_manual();
+                }
                 ui.label(RichText::new("数据目录").size(11.0).color(Color32::from_rgb(132, 152, 186)));
                 ui.label(RichText::new(self.state.data_dir.to_string_lossy().into_owned())
                     .size(11.0).color(Color32::from_rgb(196, 208, 228)));
@@ -485,6 +494,20 @@ impl GuiApp {
                     ui.label(RichText::new("Rust 原生 · 无需浏览器").size(10.5).color(Color32::from_rgb(120, 140, 174)));
                 });
             });
+    }
+
+    /// 将内嵌手册写出并调用系统默认浏览器打开。
+    fn open_manual(&mut self) {
+        let path = self.state.data_dir.join("使用手册.html");
+        if let Err(e) = std::fs::write(&path, MANUAL_HTML) {
+            self.notice(format!("写入手册失败：{e}"), true);
+            return;
+        }
+        match std::process::Command::new("explorer").arg(&path).spawn() {
+            Ok(_) => self.notice("使用手册已在默认浏览器打开。", false),
+            Err(e) => self.notice(format!(
+                "打开浏览器失败：{e}。手册文件位于：{}", path.display()), true),
+        }
     }
 
     fn render_top(&mut self, ctx: &egui::Context) {

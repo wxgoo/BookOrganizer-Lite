@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>书格 · 图书整理工作台 — 使用手册</title>
+<style>
+  :root {
+    --bg: #f5f7fa; --card: #ffffff; --line: #e4e9f0;
+    --text: #243342; --muted: #64748b;
+    --accent: #2563eb; --accent-soft: #eff6ff;
+    --ok: #16a34a; --warn-bg: #fffbeb; --warn-line: #f59e0b;
+    --danger-bg: #fef2f2; --danger-line: #ef4444;
+    --code-bg: #0f172a; --code-text: #e2e8f0;
+    --sidebar-w: 240px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+         background: var(--bg); color: var(--text); line-height: 1.75; }
+
+  .layout { display: flex; min-height: 100vh; }
+
+  /* 左侧章节导航 */
+  .sidebar { width: var(--sidebar-w); position: sticky; top: 0; height: 100vh;
+             overflow-y: auto; background: #101828; color: #cbd5e1; flex-shrink: 0;
+             padding: 24px 0 32px; }
+  .sidebar .brand { padding: 0 22px 18px; border-bottom: 1px solid #1f2a3d; }
+  .sidebar .brand h1 { font-size: 20px; color: #fff; letter-spacing: 6px; font-weight: 700; }
+  .sidebar .brand p { font-size: 11px; color: #64748b; letter-spacing: 2px; margin-top: 2px; }
+  .sidebar .group { padding: 16px 22px 4px; font-size: 11px; color: #64748b; letter-spacing: 2px; }
+  .sidebar a { display: block; padding: 9px 22px; color: #cbd5e1; text-decoration: none;
+               font-size: 13.5px; border-left: 3px solid transparent; transition: all .15s; }
+  .sidebar a:hover { color: #fff; background: #1a2436; }
+  .sidebar a.active { color: #fff; background: #1a2436; border-left-color: var(--accent); }
+  .sidebar .foot { padding: 18px 22px 0; font-size: 11px; color: #475569; }
+
+  /* 右侧内容 */
+  .content { flex: 1; min-width: 0; max-width: 980px; margin: 0 auto; padding: 40px 48px 120px; }
+  .hero { background: linear-gradient(135deg, #1d4ed8, #2563eb 55%, #3b82f6);
+          color: #fff; border-radius: 14px; padding: 34px 38px; margin-bottom: 40px; }
+  .hero h2 { font-size: 26px; margin-bottom: 10px; }
+  .hero p { opacity: .92; font-size: 14.5px; max-width: 720px; }
+  .hero .tags { margin-top: 14px; }
+  .hero .tags span { display: inline-block; background: rgba(255,255,255,.16);
+                     border-radius: 20px; padding: 3px 14px; font-size: 12.5px; margin-right: 8px; }
+
+  section { margin-bottom: 56px; scroll-margin-top: 24px; }
+  .sec-no { color: var(--accent); font-size: 13px; font-weight: 700; letter-spacing: 1px; }
+  section h3 { font-size: 22px; margin: 4px 0 16px; padding-bottom: 10px;
+               border-bottom: 2px solid var(--line); }
+  section h4 { font-size: 16px; margin: 26px 0 10px; color: #0f172a; }
+  section p { margin: 10px 0; font-size: 14.5px; color: #334155; }
+  section ul, section ol { margin: 10px 0 10px 22px; font-size: 14.5px; color: #334155; }
+  section li { margin: 6px 0; }
+  b { color: #0f172a; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+          padding: 20px 24px; margin: 16px 0; }
+  .tip { background: var(--accent-soft); border-left: 4px solid var(--accent);
+         border-radius: 8px; padding: 12px 16px; font-size: 13.5px; margin: 14px 0; color: #1e3a8a; }
+  .warn { background: var(--warn-bg); border-left: 4px solid var(--warn-line);
+          border-radius: 8px; padding: 12px 16px; font-size: 13.5px; margin: 14px 0; color: #92400e; }
+  .danger { background: var(--danger-bg); border-left: 4px solid var(--danger-line);
+            border-radius: 8px; padding: 12px 16px; font-size: 13.5px; margin: 14px 0; color: #991b1b; }
+
+  img.shot { width: 100%; border: 1px solid var(--line); border-radius: 10px;
+             margin: 12px 0 4px; box-shadow: 0 2px 10px rgba(15,23,42,.06); }
+  .cap { font-size: 12.5px; color: var(--muted); text-align: center; margin-bottom: 14px; }
+
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; background: var(--card);
+          border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 13.5px; }
+  th { background: #f1f5f9; text-align: left; padding: 10px 14px; color: #0f172a; font-weight: 600; }
+  td { padding: 9px 14px; border-top: 1px solid var(--line); color: #334155; vertical-align: top; }
+  tr:hover td { background: #f8fafc; }
+  code.inline { background: #eef2f7; border: 1px solid var(--line); border-radius: 4px;
+                padding: 1px 6px; font-size: 12.5px; font-family: Consolas, monospace; color: #be185d; }
+  pre { background: var(--code-bg); color: var(--code-text); border-radius: 10px;
+        padding: 16px 20px; overflow-x: auto; margin: 14px 0; font-size: 13px;
+        font-family: Consolas, "Courier New", monospace; line-height: 1.7; }
+  pre .c { color: #7dd3fc; }
+  pre .cm { color: #94a3b8; }
+
+  .kpath { display: inline-block; background: #eef2f7; border: 1px solid var(--line);
+           border-radius: 6px; padding: 2px 10px; font-size: 13px; color: #0f172a; }
+
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: 100%; height: auto; }
+    .layout { flex-direction: column; }
+    .content { padding: 24px 20px 80px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="sidebar">
+  <div class="brand"><h1>书 格</h1><p>BOOK ORGANIZER</p></div>
+  <div class="group">使 用 手 册</div>
+  <a href="#s1">1. 快速上手</a>
+  <a href="#s2">2. 整理入库</a>
+  <a href="#s3">3. 内容去重</a>
+  <a href="#s4">4. 元数据清洗</a>
+  <a href="#s5">5. 操作台账</a>
+  <a href="#s6">6. 参数设置</a>
+  <a href="#s7">7. 命令行手册</a>
+  <a href="#s8">8. 搭配 Calibre-Web-Automated</a>
+  <a href="#s9">9. 安全机制与常见问题</a>
+  <div class="foot">版本 v1.0 · 2026-12<br>数据目录随程序自动生成</div>
+</nav>
+
+<main class="content">
+
+<div class="hero">
+  <h2>书格 · 图书整理工作台</h2>
+  <p>一款纯本地运行的 Rust 图书整理工具：整理分类、内容去重、元数据清洗三位一体。
+     所有操作先预演、后执行、可撤销；文件永不覆盖，重复资源只移动到备份目录。</p>
+  <div class="tags">
+    <span>整理入库</span><span>内容指纹去重</span><span>元数据清洗回写</span>
+    <span>预检双报告</span><span>SQLite 台账撤销</span><span>原生 GUI</span>
+  </div>
+</div>
+
+<!-- ============ 1 快速上手 ============ -->
+<section id="s1">
+  <div class="sec-no">CHAPTER 01</div>
+  <h3>快速上手</h3>
+
+  <h4>1.1 界面总览</h4>
+  <p>双击 <code class="inline">book-organizer-lite.exe</code> 即打开原生窗口，<b>无需浏览器、无黑框窗口</b>。
+     左侧是竖向菜单，右侧为工作区：</p>
+  <ul>
+    <li><b>顶部工具栏</b>：藏书根目录 + 「浏览…」「应用目录」，全程序共用这一个书库位置；</li>
+    <li><b>左侧菜单</b>：整理入库 / 内容去重 / 元数据清洗 / 操作台账 / 参数设置 五个工作区；</li>
+    <li><b>左下角</b>：显示数据目录位置（配置、台账数据库、备份都存放在这里）。</li>
+  </ul>
+  <img class="shot" src="{{IMG_organize}}" alt="整理入库页面">
+  <p class="cap">▲ 主界面：左侧菜单 + 顶部书库选择 + 整理入库工作区</p>
+
+  <h4>1.2 三步完成第一次整理</h4>
+  <ol>
+    <li><b>选目录</b>：点顶部「浏览…」选择书库文件夹（如 <code class="inline">D:\藏书</code>），点「应用目录」保存；</li>
+    <li><b>生成预演</b>：进入「整理入库」，点「生成整理预演」——程序只做分析，<b>不移动任何文件</b>；</li>
+    <li><b>核对执行</b>：逐行检查每本书的目标路径与理由，剔除不要的项，点「执行选中项」，完成后可在「操作台账」一键撤销。</li>
+  </ol>
+  <div class="tip">首次使用建议先用测试目录熟悉流程。所有操作都有台账记录，出错可整体撤销。</div>
+
+  <h4>1.3 支持的格式</h4>
+  <p>扫描与归档覆盖 <b>28 种扩展名</b>：EPUB / PDF / MOBI / AZW / AZW3 / CHM / DJVU / DOCX / DOC / HTML / HTM / TXT / FB2 / LIT / CBZ / CBR / RTF 等。
+     内嵌元数据解析深度：EPUB、PDF、MOBI、AZW3、TXT（正文指纹可用）；CHM、DJVU、DOCX、HTML 等默认按文件名解析，
+     安装 Calibre 后自动升级为 <code class="inline">ebook-meta</code> 补读（见第 6 章）。</p>
+</section>
+
+<!-- ============ 2 整理入库 ============ -->
+<section id="s2">
+  <div class="sec-no">CHAPTER 02</div>
+  <h3>整理入库</h3>
+  <p>把散乱书库按规则集中归档，并同步清洗文件名。核心原则：<b>内嵌元数据优先，文件名解析兜底，绝不覆盖已存在文件</b>。</p>
+
+  <h4>2.1 整理选项</h4>
+  <table>
+    <tr><th style="width:120px">选项</th><th>说明</th></tr>
+    <tr><td>归类方式</td><td><b>内嵌元数据优先</b>：能读到书名/作者就用真实元数据；<b>仅文件名关键词</b>：跳过解析，只按文件名归类（适合文件名规范的老书库）。</td></tr>
+    <tr><td>处理粒度</td><td><b>递归书库</b>：递归整个目录树；<b>顶层目录</b>：只处理第一层子目录；<b>仅散文件</b>：只处理根目录下未归档的散文件。</td></tr>
+    <tr><td>快速模式</td><td>不解析正文（不提取文本指纹），速度更快，但元数据信息略少。新书库建议关闭。</td></tr>
+    <tr><td>在线分类</td><td>对分类为空的书籍调 Google Books → Open Library 核对，<b>仅补空字段，不覆盖已有值</b>。</td></tr>
+  </table>
+
+  <h4>2.2 归档结构</h4>
+  <p>整理后目录结构如下（目录名可在「参数设置」改）：</p>
+<pre>
+D:\藏书\                  ← 藏书根目录
+├─ I_文学\               ← 中图法大类
+│   └─ 科幻小说\          ← 阅读小类
+│       └─ 刘慈欣\        ← 作者目录
+│           └─ 三体 - 刘慈欣.epub
+├─ 00_待整理\            ← 识别失败的书籍
+└─ 99_归档备份\
+    ├─ 重复资源\          ← 去重时移入的重复项
+    └─ (失败重试项)
+</pre>
+  <p>特殊书类自动识别：<b>教材</b>按「科目 / 年级」分层（如 <code class="inline">T_教学\语文\五年级\</code>）；
+     <b>期刊</b>按「刊名 / 年份」归档（如 <code class="inline">I_文学\读者\2024\</code>）。
+     同书关联的音视频文件（同名 .mp3 / .mp4 等）随书一起移动，保持同名。</p>
+
+  <h4>2.3 文件名清洗</h4>
+  <p>落盘名自动清除广告词、下载站网址、非法字符（<code class="inline">\/:*?"&lt;&gt;|</code>），
+     按命名模板渲染（默认 <code class="inline">{author} - {title}</code>）。清洗只影响新落盘文件名，<b>不会改动未整理的原文件</b>。</p>
+
+  <h4>2.4 预演 → 执行 → 撤销</h4>
+  <ol>
+    <li>预演表格每行显示：文件名、目标位置、判定理由；确认无误后<b>勾选</b>要执行的行；</li>
+    <li>点「执行选中项」，程序逐条原子移动（目标存在同名文件时自动改名 <code class="inline">名称 (2)</code>，绝不覆盖）；</li>
+    <li>完成后批次写入 SQLite 台账；在「操作台账」打开该批次可<b>一键撤销</b>，文件按原名原位还原。</li>
+  </ol>
+  <div class="warn">「输出到来源磁盘根目录」开启时，结果写入 <b>来源磁盘根</b>（如 <code class="inline">D:\藏书</code> + <code class="inline">D:\99_归档备份</code>）；
+     若只想在书库目录内部试验，请在「参数设置」中关闭该选项。</div>
+</section>
+
+<!-- ============ 3 内容去重 ============ -->
+<section id="s3">
+  <div class="sec-no">CHAPTER 03</div>
+  <h3>内容去重</h3>
+  <p>四层判重逐级收窄，误判率远低于单一哈希比对：</p>
+  <table>
+    <tr><th style="width:150px">判重层</th><th>原理</th><th>捕获对象</th></tr>
+    <tr><td>字节 SHA-256</td><td>整文件哈希完全相同</td><td>直接复制的文件</td></tr>
+    <tr><td>正文文本指纹</td><td>归一化正文前 3000 字哈希（忽略空白与标点差异）</td><td>同内容不同排版/导出的文件</td></tr>
+    <tr><td>ISBN 校验</td><td>ISBN-10/13 校验位验证后按书号配对</td><td>换皮重发的同一版书</td></tr>
+    <tr><td>模糊标题作者</td><td>标题相似度 ≥ 阈值且作者一致</td><td>标题带广告后缀的重复书</td></tr>
+  </table>
+  <img class="shot" src="{{IMG_dedup}}" alt="内容去重页面">
+  <p class="cap">▲ 内容去重工作区：判重策略与预演入口</p>
+
+  <h4>3.1 格式感知（同书多格式不计重复）</h4>
+  <p>开启后，EPUB + MOBI + PDF 的<b>同一本书</b>不会被判为重复——这是与普通去重工具最大的差异。
+     规则细节：<b>不同格式的同书版本全部保留</b>；<b>同格式</b>的冗余副本与字节全同项仍照常去重。</p>
+
+  <h4>3.2 保留策略（五种）</h4>
+  <table>
+    <tr><th style="width:170px">策略</th><th>保留谁</th></tr>
+    <tr><td>保留元数据最完整（默认）</td><td>书名/作者/ISBN/页数/正文可得性评分最高者</td></tr>
+    <tr><td>合并格式（全保留）</td><td>整组全部保留，仅生成报告不移动（配合 CWA 使用）</td></tr>
+    <tr><td>格式优先级优先</td><td>按扩展名优先级表保留（默认 EPUB &gt; AZW3 &gt; MOBI &gt; AZW &gt; PDF…）</td></tr>
+    <tr><td>保留最新修改</td><td>文件修改时间最新者</td></tr>
+    <tr><td>保留最旧修改</td><td>文件修改时间最早者（最接近原始来源）</td></tr>
+  </table>
+  <p>每条待移动项的「理由」列都会写明保留依据，例如：
+     <i>「正文文本指纹相同；保留《三体》：元数据完整度 5/5，格式优先级 1，体积 1.2 MB」</i>——防误删可解释、可复核。</p>
+
+  <h4>3.3 增补版拦截</h4>
+  <p>两组文件标题高度相似但体积/页数差异超过 15% 时，判为「疑似增补版」（如「三体」与「三体（典藏增补版）」），
+     状态标记为 <b>已拦截</b>，不自动移动，等人工确认。此开关默认开启。</p>
+
+  <h4>3.4 预检双报告</h4>
+  <p>点「导出预检双报告」，在输出目录生成两份纯文本，先人工过目再决定执行：</p>
+  <ul>
+    <li><code class="inline">duplicates.txt</code> — 字节全同的重复组；</li>
+    <li><code class="inline">fuzzy_duplicates.txt</code> — 内容/ISBN/模糊命中但字节不同的组，附保留依据与「同书多格式」标注。</li>
+  </ul>
+  <p>重复项的去向：<code class="inline">99_归档备份\重复资源\</code>，<b>永不删除文件</b>，且整批可撤销。</p>
+</section>
+
+<!-- ============ 4 元数据清洗 ============ -->
+<section id="s4">
+  <div class="sec-no">CHAPTER 04</div>
+  <h3>元数据清洗</h3>
+  <p>下载站的 EPUB 常被塞入垃圾元数据（书名带网址、作者栏是推广链接）。本工作区负责读出、清洗、并安全回写。</p>
+  <img class="shot" src="{{IMG_meta}}" alt="元数据清洗页面">
+  <p class="cap">▲ 元数据清洗工作区：设定最大扫描数后点「扫描元数据」</p>
+
+  <h4>4.1 扫描与字段展示</h4>
+  <ol>
+    <li>设定「最大扫描数」（默认 500），点「扫描元数据」；</li>
+    <li>列表显示每本书：解析来源（内嵌元数据 / 文件名解析 / ebook-meta）、清洗后书名作者、归类建议、落盘名；</li>
+    <li>点击任意一行打开<b>字段对比窗</b>：左列为当前值，右列为清洗写入值，可逐字段编辑。</li>
+  </ol>
+
+  <h4>4.2 清洗规则</h4>
+  <ul>
+    <li>书名/作者中的 URL、<code class="inline">www.</code>、<code class="inline">https__</code> 变体全部剥离；</li>
+    <li>广告词后缀（【全集】【限量版】【赠品】等）清除；</li>
+    <li>作者串中的多个作者按分隔符规整；ISBN 做校验位验证，非法值丢弃；</li>
+    <li>清洗只在内存中展示，<b>扫描本身不写文件</b>。</li>
+  </ul>
+
+  <h4>4.3 EPUB 安全回写</h4>
+  <p>对带内嵌元数据的普通 EPUB，可在字段对比窗点「写回文件」：仅写入你勾选的字段，
+     <b>只补空字段为默认策略，勾选「覆盖已有」才替换现值</b>。回写流程：自动备份 → 内容指纹复核 → 原子替换，正文与封面不受影响。
+     备份位于数据目录 <code class="inline">book-metadata-backups\</code>。</p>
+
+  <h4>4.4 在线书目核对</h4>
+  <p>开启后对空字段查询 Google Books（可填 Key）→ Open Library，<b>只补空、不覆盖</b>，适合快速补齐缺书名/作者的书。</p>
+</section>
+
+<!-- ============ 5 操作台账 ============ -->
+<section id="s5">
+  <div class="sec-no">CHAPTER 05</div>
+  <h3>操作台账</h3>
+  <img class="shot" src="{{IMG_history}}" alt="操作台账页面">
+  <p class="cap">▲ 操作台账：所有整理/去重批次的账本</p>
+  <ul>
+    <li><b>批次明细</b>：点击任一批次查看逐文件状态（待执行 / 已执行 / 已拦截 / 失败）与完整理由；</li>
+    <li><b>撤销</b>：恢复该批次所有移动（文件按原名原位还原，目标被占用时跳过并提示）；</li>
+    <li><b>续跑 / 重试</b>：对未完成批次继续执行或仅重试失败项；</li>
+    <li><b>剔除单项</b>：把某一行移出待执行；<b>CSV 导出</b>：整批明细导出为电子表格。</li>
+  </ul>
+  <div class="tip">台账是 SQLite 数据库（数据目录 <code class="inline">office.sqlite</code>），即使程序重开，历史批次全部可追溯、可撤销。</div>
+</section>
+
+<!-- ============ 6 参数设置 ============ -->
+<section id="s6">
+  <div class="sec-no">CHAPTER 06</div>
+  <h3>参数设置</h3>
+  <img class="shot" src="{{IMG_settings}}" alt="参数设置页面">
+  <p class="cap">▲ 参数设置：目录、命名模板、去重默认策略</p>
+
+  <h4>6.1 目录与输出</h4>
+  <table>
+    <tr><th style="width:170px">配置项</th><th>默认值</th><th>说明</th></tr>
+    <tr><td>书库顶层目录名</td><td>藏书</td><td>整理结果落在 <code class="inline">磁盘根\藏书</code></td></tr>
+    <tr><td>待整理目录</td><td>00_待整理</td><td>识别失败书籍的落点</td></tr>
+    <tr><td>归档备份目录</td><td>99_归档备份</td><td>台账失败项归档</td></tr>
+    <tr><td>重复资源目录</td><td>重复资源</td><td>去重重复项落点（在归档备份下）</td></tr>
+    <tr><td>输出到来源磁盘根目录</td><td>开</td><td>关闭后所有结果写回书库目录内部</td></tr>
+  </table>
+
+  <h4>6.2 命名模板</h4>
+  <p>占位符：<code class="inline">{title} {author} {year} {publisher} {series} {ext}</code>，默认 <code class="inline">{author} - {title}</code>。
+     目录模板支持子目录层级（默认 <code class="inline">{author}/{series}</code> 补充归类）。</p>
+
+  <h4>6.3 去重默认策略</h4>
+  <p>此处设定的值是新预演的默认项；「内容去重」页可在每次预演前临时调整。
+     「重置内容指纹索引」清空扫描缓存，下次预演重新全量扫描。</p>
+
+  <h4>6.4 Calibre ebook-meta 检测</h4>
+  <p>安装 Calibre（<code class="inline">C:\Program Files\Calibre2\</code>）后重启书格，
+     底部显示「已检测到」，CHM/DJVU/DOCX/HTML/RTF 等格式自动升级为真实内嵌元数据解析；
+     未安装时静默降级为文件名解析，<b>不影响其他功能</b>。</p>
+</section>
+
+<!-- ============ 7 命令行 ============ -->
+<section id="s7">
+  <div class="sec-no">CHAPTER 07</div>
+  <h3>命令行手册</h3>
+  <p>GUI 之外所有功能都有等价子命令（适合定时任务、批量场景）：</p>
+<pre>
+<span class="c">book-organizer-lite.exe</span> serve    --port 17321 <span class="cm"># 启动本地网页工作台</span>
+<span class="c">book-organizer-lite.exe</span> gui                   <span class="cm"># 打开桌面窗口</span>
+<span class="c">book-organizer-lite.exe</span> organize --root "D:\藏书" --apply        <span class="cm"># 整理：预演并执行</span>
+<span class="c">book-organizer-lite.exe</span> dedup    --root "D:\藏书" --mode content --apply  <span class="cm"># 内容指纹去重</span>
+<span class="c">book-organizer-lite.exe</span> precheck --root "D:\藏书" --out reports  <span class="cm"># 导出预检双报告</span>
+<span class="c">book-organizer-lite.exe</span> meta     --root "D:\藏书"               <span class="cm"># 元数据清洗扫描</span>
+<span class="c">book-organizer-lite.exe</span> history  --undo &lt;批次ID&gt;               <span class="cm"># 撤销指定批次</span>
+</pre>
+  <table>
+    <tr><th style="width:110px">参数</th><th>说明</th></tr>
+    <tr><td>--root</td><td>藏书根目录（必填，除 serve/history 外）</td></tr>
+    <tr><td>--data</td><td>数据目录（配置、台账、备份），默认 <code class="inline">%APPDATA%\book-organizer-lite</code>；与 exe 同目录存在 data\ 时优先使用</td></tr>
+    <tr><td>--apply</td><td>加上即执行，不加只预演</td></tr>
+    <tr><td>--mode</td><td>dedup 用：<code class="inline">content</code> 内容指纹 / <code class="inline">smart</code> 智能混合 / <code class="inline">stem</code> 仅同名</td></tr>
+    <tr><td>--by-isbn / --prefer-newest</td><td>ISBN 校验开关、保留最新开关（默认 ISBN 开）</td></tr>
+  </table>
+  <div class="warn">程序是 Windows GUI 子系统，双击无黑框；命令行调用时子命令的输出照常写入日志文件，台账同样落盘。</div>
+</section>
+
+<!-- ============ 8 CWA ============ -->
+<section id="s8">
+  <div class="sec-no">CHAPTER 08</div>
+  <h3>搭配 Calibre-Web-Automated</h3>
+  <p>书格定位为<b>入库前的预检、无损整理与安全去重层</b>；要建立「同书挂多格式、在线阅读、格式转换」的书目库，
+     在书格之后部署 Calibre-Web-Automated（CWA）：</p>
+
+  <h4>8.1 部署（已备好挂载脚本）</h4>
+  <p>目录 <code class="inline">D:\图书工具集\cwa\</code> 内已含 <code class="inline">docker-compose.yml</code> 与三个挂载目录：</p>
+<pre>
+D:\图书工具集\cwa\
+├─ docker-compose.yml    <span class="cm"># 挂载定义（已校验）</span>
+├─ config\               <span class="cm"># CWA 配置与数据库</span>
+├─ ingest\               <span class="cm"># 自动入库目录（处理后清空，勿放唯一原件）</span>
+└─ calibre-library\      <span class="cm"># Calibre 书目库（自动生成 metadata.db）</span>
+
+<span class="c">cd /d/图书工具集/cwa</span> &amp;&amp; <span class="c">docker compose up -d</span>
+<span class="cm"># 访问 http://localhost:8083  默认 admin / admin123，首次登录立即改密</span>
+</pre>
+
+  <h4>8.2 推荐工作流</h4>
+  <ol>
+    <li><b>书格预检</b>：对旧书库跑「导出预检双报告」，人工确认字节重复与内容重复；</li>
+    <li><b>书格整理</b>：执行整理入库，得到结构化、文件名干净的书库；</li>
+    <li><b>副本入 CWA</b>：把确认入库的<b>副本</b>放进 <code class="inline">cwa\ingest</code>，CWA 自动转 EPUB 并把同书多格式挂到同一条书目；</li>
+    <li><b>CWA 去重复核</b>：设置页开启格式感知与入库后扫描，Duplicates Manager 里用 One-Click Merge 合并格式。</li>
+  </ol>
+  <div class="danger">ingest 目录中的文件处理完成后<b>会被 CWA 删除</b>——务必只放副本，唯一原件先由书格整理归档。</div>
+</section>
+
+<!-- ============ 9 FAQ ============ -->
+<section id="s9">
+  <div class="sec-no">CHAPTER 09</div>
+  <h3>安全机制与常见问题</h3>
+
+  <h4>9.1 内建安全机制</h4>
+  <ul>
+    <li><b>预演优先</b>：所有批量操作默认只生成预演，需显式执行；</li>
+    <li><b>绝不覆盖</b>：目标存在同名文件时自动改名，不存在覆盖写；</li>
+    <li><b>只移不删</b>：重复/失败项一律移入备份目录；</li>
+    <li><b>全程可撤销</b>：每批操作有 SQLite 台账，一键还原；</li>
+    <li><b>回写有备份</b>：EPUB 元数据回写前自动备份到 <code class="inline">book-metadata-backups\</code>，并做指纹复核防写坏文件。</li>
+  </ul>
+
+  <h4>9.2 常见问题</h4>
+  <table>
+    <tr><th style="width:280px">问题</th><th>处理</th></tr>
+    <tr><td>整理结果没出现在书库目录？</td><td>默认输出到<b>来源磁盘根</b>（如 <code class="inline">D:\藏书</code>）。想写回书库目录请在设置里关闭「输出到来源磁盘根目录」。</td></tr>
+    <tr><td>某些书没被识别？</td><td>落入「00_待整理」。文件名尽量含「书名 作者」；装 Calibre 可提升 CHM/DJVU/DOCX 等格式的识别率。</td></tr>
+    <tr><td>去重把同书 EPUB+MOBI 判重了？</td><td>勾选「格式感知：同书多格式不计重复」（去重页或设置页）。</td></tr>
+    <tr><td>EPUB「写回文件」按钮是灰的？</td><td>该 EPUB 无可写内嵌元数据（如 DRM 或特殊结构）。清洗预览与落盘名规范化仍可用。</td></tr>
+    <tr><td>误移了文件？</td><td>「操作台账」打开对应批次点撤销，文件按原名原位还原。</td></tr>
+    <tr><td>想清空重来？</td><td>设置页「重置内容指纹索引」清扫描缓存；删除数据目录下的 <code class="inline">office.sqlite</code> 清台账（先撤销未完成批次）。</td></tr>
+  </table>
+
+  <div class="tip">数据目录位置见主界面左下角。配置 <code class="inline">config.json</code>、台账 <code class="inline">office.sqlite</code>、元数据备份 <code class="inline">book-metadata-backups\</code> 都在这里，整目录复制即完成备份。</div>
+</section>
+
+</main>
+</div>
+
+<script>
+  // 滚动高亮当前章节
+  const links = [...document.querySelectorAll('.sidebar a')];
+  const secs = links.map(a => document.querySelector(a.getAttribute('href')));
+  const io = new IntersectionObserver(es => {
+    es.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const i = secs.indexOf(e.target);
+        if (i >= 0) links[i].classList.add('active');
+      }
+    });
+  }, { rootMargin: '-15% 0px -70% 0px' });
+  secs.forEach(s => s && io.observe(s));
+</script>
+</body>
+</html>

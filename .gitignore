@@ -1,0 +1,9 @@
+/target
+/data
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+reports/
+book-metadata-backups/
+tools/__pycache__/

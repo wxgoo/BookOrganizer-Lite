@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>书格 · 图书整理工作台</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">书</div>
+        <div>
+          <div class="brand-name">书格</div>
+          <div class="brand-sub">BOOK ORGANIZER LITE</div>
+        </div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">核心工作</div>
+        <button class="nav-item active" data-view="organize">
+          <span class="nav-ico">▤</span><span>整理入库</span><span class="nav-en">Organize</span>
+        </button>
+        <button class="nav-item" data-view="dedup">
+          <span class="nav-ico">◎</span><span>内容去重</span><span class="nav-en">Dedup</span>
+        </button>
+        <button class="nav-item" data-view="metadata">
+          <span class="nav-ico">✎</span><span>元数据清洗</span><span class="nav-en">Metadata</span>
+        </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">记录与配置</div>
+        <button class="nav-item" data-view="ledger">
+          <span class="nav-ico">≡</span><span>操作台账</span><span class="nav-en">Ledger</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <span class="nav-ico">⚙</span><span>设置</span><span class="nav-en">Settings</span>
+        </button>
+      </div>
+      <div class="sidebar-foot">
+        <div class="foot-line"><span class="dot" id="status-dot"></span><span id="task-status">就绪</span></div>
+        <div class="foot-path" id="data-dir" title="数据目录">数据目录：—</div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="eyebrow" id="view-eyebrow">核心工作 / 整理入库</div>
+          <div class="root-row">
+            <label for="root-input">藏书根目录</label>
+            <input id="root-input" type="text" placeholder="输入要整理的绝对目录，例如 D:\图书" spellcheck="false" />
+            <button class="btn btn-ghost btn-sm" id="btn-save-root">应用</button>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="chip" id="index-count" title="已建立的内容指纹索引数">书目索引 0</span>
+          <button class="btn btn-ghost btn-sm" id="btn-refresh">刷新</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- 整理入库 -->
+        <section class="view active" id="view-organize">
+          <div class="hero">
+            <div>
+              <h1>整理入库</h1>
+              <p>本地规则与内嵌元数据优先：按大类 / 小类 / 作者 / 系列集中归档，教材按科目年级分层，期刊按刊名年份归档；清洗广告词、网址与非法字符，配套音视频随书同名入库。</p>
+            </div>
+            <div class="hero-action">
+              <button class="btn btn-primary" id="btn-plan-organize">扫描预演</button>
+            </div>
+          </div>
+          <div class="toolstrip">
+            <label>归类方式 <select id="org-mode"><option value="metadata">按元数据</option><option value="keyword">按关键词</option></select></label>
+            <label>处理粒度 <select id="org-granularity"><option value="recurse">递归全部文件</option><option value="dir">顶层目录</option><option value="file">顶层文件</option></select></label>
+            <label class="switch"><input type="checkbox" id="org-fast" /> 快速模式</label>
+            <label class="switch"><input type="checkbox" id="org-online" /> 未分类时联网核对</label>
+            <span class="hint" id="org-hint">本地优先，联网仅用于未分类项，失败自动回退</span>
+          </div>
+          <div id="organize-panel"></div>
+        </section>
+
+        <!-- 内容去重 -->
+        <section class="view" id="view-dedup">
+          <div class="hero">
+            <div>
+              <h1>内容去重</h1>
+              <p>融合字节 SHA-256、正文文本指纹、ISBN 校验与模糊标题比对；格式感知保留最优版本，疑似增补版自动拦截待人工确认；重复项移入回收区，永不覆盖，随时可撤销。</p>
+            </div>
+            <div class="hero-action">
+              <button class="btn btn-primary" id="btn-plan-dedup">扫描预演</button>
+            </div>
+          </div>
+          <div class="toolstrip">
+            <label>判定引擎 <select id="dedup-mode">
+              <option value="content">内容指纹（推荐）</option>
+              <option value="smart">智能相似度</option>
+              <option value="stem">同名严格校验</option>
+            </select></label>
+            <label>相似度阈值 <input type="range" id="dedup-threshold" min="70" max="98" value="85" /><span id="dedup-threshold-val">85%</span></label>
+            <label class="switch"><input type="checkbox" id="dedup-isbn" checked /> ISBN 比对</label>
+            <label class="switch"><input type="checkbox" id="dedup-extended" checked /> 增补版保护</label>
+            <label class="switch"><input type="checkbox" id="dedup-newest" /> 保留最新修改</label>
+          </div>
+          <div id="dedup-panel"></div>
+        </section>
+
+        <!-- 元数据清洗 -->
+        <section class="view" id="view-metadata">
+          <div class="hero">
+            <div>
+              <h1>元数据清洗</h1>
+              <p>读取 EPUB / PDF / MOBI / AZW3 内嵌元数据与音频标签，剥离【】简介广告、网址引流与非法字符；可对照模板预览落盘名，并对 EPUB 执行默认「只补空字段」的安全回写（自动备份、原子替换）。</p>
+            </div>
+            <div class="hero-action">
+              <button class="btn btn-primary" id="btn-scan-meta">扫描元数据</button>
+            </div>
+          </div>
+          <div class="toolstrip">
+            <label class="switch"><input type="checkbox" id="meta-only-dirty" checked /> 仅看需清洗项</label>
+            <label>筛选 <input type="text" id="meta-filter" placeholder="书名 / 作者 / 文件名" /></label>
+            <span class="hint" id="meta-summary">尚未扫描</span>
+          </div>
+          <div id="metadata-panel"></div>
+        </section>
+
+        <!-- 操作台账 -->
+        <section class="view" id="view-ledger">
+          <div class="hero">
+            <div>
+              <h1>操作台账</h1>
+              <p>所有批次先写意图再动盘。已执行记录可一键撤销逆序还原；中断或失败项可续跑、改目标后重试，或导出 CSV 留档。</p>
+            </div>
+            <div class="hero-action">
+              <button class="btn btn-ghost" id="btn-reload-ledger">重新加载</button>
+            </div>
+          </div>
+          <div id="ledger-panel"></div>
+        </section>
+
+        <!-- 设置 -->
+        <section class="view" id="view-settings">
+          <div class="hero">
+            <div>
+              <h1>设置</h1>
+              <p>目录骨架、calibre 式命名模板、扩展名优先级与联网核对策略。所有改动保存在本地数据目录，不上传书库内容。</p>
+            </div>
+            <div class="hero-action">
+              <button class="btn btn-primary" id="btn-save-settings">保存设置</button>
+            </div>
+          </div>
+          <div class="settings-grid" id="settings-panel"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="modal-title">详情</h2>
+        <button class="btn btn-ghost btn-sm" id="modal-close">关闭</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+  <div class="toast hidden" id="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

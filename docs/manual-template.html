@@ -101,12 +101,12 @@
   <a href="#s2">2. 整理入库</a>
   <a href="#s3">3. 内容去重</a>
   <a href="#s4">4. 元数据清洗</a>
-  <a href="#s5">5. 操作台账</a>
-  <a href="#s6">6. 参数设置</a>
-  <a href="#s7">7. 命令行手册</a>
-  <a href="#s8">8. 搭配 Calibre-Web-Automated</a>
+  <a href="#s5">5. 送入 CWA 书库</a>
+  <a href="#s6">6. 操作台账</a>
+  <a href="#s7">7. 参数设置</a>
+  <a href="#s8">8. 命令行手册</a>
   <a href="#s9">9. 安全机制与常见问题</a>
-  <div class="foot">版本 v1.0 · 2026-12<br>数据目录随程序自动生成</div>
+  <div class="foot">版本 v1.1 · 2026-12<br>数据目录随程序自动生成</div>
 </nav>
 
 <main class="content">
@@ -117,7 +117,7 @@
      所有操作先预演、后执行、可撤销；文件永不覆盖，重复资源只移动到备份目录。</p>
   <div class="tags">
     <span>整理入库</span><span>内容指纹去重</span><span>元数据清洗回写</span>
-    <span>预检双报告</span><span>SQLite 台账撤销</span><span>原生 GUI</span>
+    <span>CWA 一键入库</span><span>预检双报告</span><span>SQLite 台账撤销</span><span>原生 GUI</span>
   </div>
 </div>
 
@@ -131,7 +131,7 @@
      左侧是竖向菜单，右侧为工作区：</p>
   <ul>
     <li><b>顶部工具栏</b>：藏书根目录 + 「浏览…」「应用目录」，全程序共用这一个书库位置；</li>
-    <li><b>左侧菜单</b>：整理入库 / 内容去重 / 元数据清洗 / 操作台账 / 参数设置 五个工作区；</li>
+    <li><b>左侧菜单</b>：按电子书处理流程排列的六个工作区——整理入库 / 内容去重 / 元数据清洗 / CWA 入库 / 操作台账 / 参数设置；</li>
     <li><b>左下角</b>：显示数据目录位置（配置、台账数据库、备份都存放在这里）。</li>
   </ul>
   <img class="shot" src="{{IMG_organize}}" alt="整理入库页面">
@@ -148,7 +148,37 @@
   <h4>1.3 支持的格式</h4>
   <p>扫描与归档覆盖 <b>28 种扩展名</b>：EPUB / PDF / MOBI / AZW / AZW3 / CHM / DJVU / DOCX / DOC / HTML / HTM / TXT / FB2 / LIT / CBZ / CBR / RTF 等。
      内嵌元数据解析深度：EPUB、PDF、MOBI、AZW3、TXT（正文指纹可用）；CHM、DJVU、DOCX、HTML 等默认按文件名解析，
-     安装 Calibre 后自动升级为 <code class="inline">ebook-meta</code> 补读（见第 6 章）。</p>
+     安装 Calibre 后自动升级为 <code class="inline">ebook-meta</code> 补读（见第 7 章）。</p>
+
+  <h4>1.4 电子图书处理流程（总览）</h4>
+  <p>书格 + CWA 组成一条完整的电子书流水线。左侧菜单即按此流程排列，从上到下依次处理：</p>
+<pre>
+新书获取                <span class="cm">下载 / 朋友分享 / 扫描件 —— 先放进独立目录（不要直接混入旧书库）</span>
+   │
+   ▼
+① 整理入库              <span class="cm">书格识别书名作者 → 按中图法归类 → 清洗文件名 → 预演 → 执行</span>
+   │                    <span class="cm">产物：结构化书库（I_文学\科幻小说\刘慈欣\三体.epub），全程可撤销</span>
+   ▼
+② 内容去重              <span class="cm">字节哈希 / 正文指纹 / ISBN / 模糊标题四层判重</span>
+   │                    <span class="cm">产物：干净书库；重复项进 99_归档备份\重复资源，绝不删除</span>
+   ▼
+③ 元数据清洗            <span class="cm">剥离广告词与网址污染 → 补全字段（可选在线核对）→ EPUB 安全回写</span>
+   │                    <span class="cm">产物：内嵌元数据干净的书文件</span>
+   ▼
+④ 送入 CWA              <span class="cm">书格复制（不动原件）到 cwa\ingest → CWA 自动转码 EPUB、刮削封面简介</span>
+   │                    <span class="cm">产物：calibre-library 书目库，同书多格式挂同一条书目</span>
+   ▼
+⑤ 在线阅读              <span class="cm">浏览器打开 http://localhost:8083 —— 网页书架 / 在线阅读 / 推送设备</span>
+</pre>
+  <table>
+    <tr><th style="width:110px">阶段</th><th>入口</th><th>产物 / 效果</th><th>出错怎么办</th></tr>
+    <tr><td>① 整理入库</td><td>「整理入库」→ 生成整理预演 → 执行</td><td>归类归档 + 文件名规范的书库</td><td>台账一键撤销，文件原位还原</td></tr>
+    <tr><td>② 内容去重</td><td>「内容去重」→ 生成去重预演 → 执行</td><td>重复项移入归档备份</td><td>整批可撤销；可先导出预检双报告人工过目</td></tr>
+    <tr><td>③ 元数据清洗</td><td>「元数据清洗」→ 扫描 → 逐本核对 → 回写</td><td>内嵌元数据干净；备份自动留存</td><td>回写前自动备份，指纹复核防写坏</td></tr>
+    <tr><td>④ 送入 CWA</td><td>「CWA 入库」→ 立即推送（或整理后自动推送）</td><td>CWA 书架自动上架</td><td>复制不动原件；推送结果在状态栏与台账提示</td></tr>
+    <tr><td>⑤ 在线阅读</td><td>浏览器访问 <code class="inline">localhost:8083</code></td><td>在线阅读、格式转换、设备推送</td><td>托盘助手一键重启服务</td></tr>
+  </table>
+  <div class="tip">书格自始至终<b>只整理原件、复制副本</b>：书库里永远是安全的原始藏书；CWA 书架是它的"在线镜像"。两者可以各自重来、互不破坏。</div>
 </section>
 
 <!-- ============ 2 整理入库 ============ -->
@@ -273,9 +303,73 @@ D:\藏书\                  ← 藏书根目录
   <p>开启后对空字段查询 Google Books（可填 Key）→ Open Library，<b>只补空、不覆盖</b>，适合快速补齐缺书名/作者的书。</p>
 </section>
 
-<!-- ============ 5 操作台账 ============ -->
+<!-- ============ 5 送入 CWA 书库 ============ -->
 <section id="s5">
   <div class="sec-no">CHAPTER 05</div>
+  <h3>送入 CWA 书库</h3>
+  <p>书格定位为<b>入库前的预检、无损整理与安全去重层</b>；「在线书架、自动转码、刮削、网页阅读」由
+     Calibre-Web-Automated（CWA）承担。本工作区把两者接成一条流水线：洗完的书<b>复制</b>进 CWA 监控目录，
+     CWA 自动完成入库。</p>
+
+  <h4>5.1 CWA 入库通道（书格一键推送）</h4>
+  <ul>
+    <li><b>入库目录</b>：填 CWA 的监控目录（本机默认 <code class="inline">D:\图书工具集\cwa\ingest</code>），可「浏览…」选择；</li>
+    <li><b>自动推送</b>：勾选后，每次整理批次执行完成会自动把书库电子书复制到入库目录，无需再手动点；</li>
+    <li><b>立即推送全部藏书</b>：按整理引擎同一份 28 格式白名单扫描书库并复制；<b>同名文件自动跳过，不覆盖</b>；</li>
+    <li>推送是<b>复制不是移动</b>——原件始终留在书库；CWA 处理完成后会自动清空 ingest 目录。</li>
+  </ul>
+  <div class="warn">ingest 目录中的文件处理完成后<b>会被 CWA 删除</b>——所以书格只推送副本，唯一原件先由书格整理归档。</div>
+
+  <h4>5.2 部署 CWA（已备好挂载脚本）</h4>
+  <p>目录 <code class="inline">D:\图书工具集\cwa\</code> 内已含 <code class="inline">docker-compose.yml</code> 与三个挂载目录：</p>
+<pre>
+D:\图书工具集\cwa\
+├─ docker-compose.yml    <span class="cm"># 挂载定义（已校验）</span>
+├─ config\               <span class="cm"># CWA 配置与数据库</span>
+├─ ingest\               <span class="cm"># 自动入库目录（处理后清空，勿放唯一原件）</span>
+└─ calibre-library\      <span class="cm"># Calibre 书目库（自动生成 metadata.db）</span>
+
+<span class="c">cd /d/图书工具集/cwa</span> &amp;&amp; <span class="c">docker compose up -d</span>
+<span class="cm"># 访问 http://localhost:8083  默认 admin / admin123，首次登录立即改密</span>
+</pre>
+  <p>登录后到右上角账户页把 <b>Language</b> 切成「中文（简体，中国）」，界面即变中文（该设置按用户保存，登录页本身仍是英文）。</p>
+
+  <h4>5.3 部署步骤清单（新机器从零到可用）</h4>
+  <ol>
+    <li><b>安装 Docker Desktop</b>（或使用已装好的），启动一次确认引擎运行；</li>
+    <li><b>拉取镜像</b>（国内网络需走镜像源）：
+<pre>
+docker pull docker.1ms.run/crocodilestick/calibre-web-automated:latest
+docker tag docker.1ms.run/crocodilestick/calibre-web-automated:latest crocodilestick/calibre-web-automated:latest
+</pre>
+        镜像在本地后，托盘助手启动服务不再依赖外网；</li>
+    <li><b>启动服务</b>：双击 <code class="inline">cwa-tray.exe</code>（自动拉起 Docker → compose up → 驻留托盘），或在 cwa 目录执行 <code class="inline">docker compose up -d</code>；</li>
+    <li><b>初始化 CWA</b>：浏览器打开 <code class="inline">http://localhost:8083</code> → admin / admin123 登录 → 立即改密 → 语言切中文；</li>
+    <li><b>配置书格</b>：书格顶部选藏书根目录 → 「CWA 入库」工作区填入库目录 <code class="inline">cwa\ingest</code> → 勾选「整理批次执行完成后自动送入」→ 保存；</li>
+    <li><b>设置开机自启</b>：右键托盘图标勾选「开机自启」（写入注册表 Run 键）。Docker 配置了 Watchtower 自动更新，<b>之后 CWA 新版本会自动拉取重建，数据不丢</b>；</li>
+    <li><b>开始处理</b>：按第 1.4 节流程从「整理入库」走到「CWA 入库」即可。</li>
+  </ol>
+
+  <h4>5.4 托盘助手（开机自启，推荐）</h4>
+  <ul>
+    <li><b>托盘图标颜色</b>：绿色 = 服务可访问；黄色 = 启动中；红色 = 已停止；</li>
+    <li><b>右键菜单</b>：打开 CWA 网页 / 启动服务 / 停止服务 / 重启服务 / <b>开机自启</b> / 退出助手；</li>
+    <li>退出助手<b>不会停止</b> CWA 服务；再次双击 exe 也不会产生重复实例；</li>
+    <li>运行日志在 <code class="inline">D:\图书工具集\cwa\tray-logs\cwa-tray.log</code>。</li>
+  </ul>
+
+  <h4>5.5 推荐工作流</h4>
+  <ol>
+    <li><b>书格预检</b>：对旧书库跑「导出预检双报告」，人工确认字节重复与内容重复；</li>
+    <li><b>书格整理</b>：执行整理入库，得到结构化、文件名干净的书库；</li>
+    <li><b>副本入 CWA</b>：开启自动推送（或点「立即推送」），CWA 自动转 EPUB 并把同书多格式挂到同一条书目；</li>
+    <li><b>CWA 去重复核</b>：设置页开启格式感知与入库后扫描，Duplicates Manager 里用 One-Click Merge 合并格式。</li>
+  </ol>
+</section>
+
+<!-- ============ 6 操作台账 ============ -->
+<section id="s6">
+  <div class="sec-no">CHAPTER 06</div>
   <h3>操作台账</h3>
   <img class="shot" src="{{IMG_history}}" alt="操作台账页面">
   <p class="cap">▲ 操作台账：所有整理/去重批次的账本</p>
@@ -288,14 +382,14 @@ D:\藏书\                  ← 藏书根目录
   <div class="tip">台账是 SQLite 数据库（数据目录 <code class="inline">office.sqlite</code>），即使程序重开，历史批次全部可追溯、可撤销。</div>
 </section>
 
-<!-- ============ 6 参数设置 ============ -->
-<section id="s6">
-  <div class="sec-no">CHAPTER 06</div>
+<!-- ============ 7 参数设置 ============ -->
+<section id="s7">
+  <div class="sec-no">CHAPTER 07</div>
   <h3>参数设置</h3>
   <img class="shot" src="{{IMG_settings}}" alt="参数设置页面">
   <p class="cap">▲ 参数设置：目录、命名模板、去重默认策略</p>
 
-  <h4>6.1 目录与输出</h4>
+  <h4>7.1 目录与输出</h4>
   <table>
     <tr><th style="width:170px">配置项</th><th>默认值</th><th>说明</th></tr>
     <tr><td>书库顶层目录名</td><td>藏书</td><td>整理结果落在 <code class="inline">磁盘根\藏书</code></td></tr>
@@ -305,23 +399,23 @@ D:\藏书\                  ← 藏书根目录
     <tr><td>输出到来源磁盘根目录</td><td>开</td><td>关闭后所有结果写回书库目录内部</td></tr>
   </table>
 
-  <h4>6.2 命名模板</h4>
+  <h4>7.2 命名模板</h4>
   <p>占位符：<code class="inline">{title} {author} {year} {publisher} {series} {ext}</code>，默认 <code class="inline">{author} - {title}</code>。
      目录模板支持子目录层级（默认 <code class="inline">{author}/{series}</code> 补充归类）。</p>
 
-  <h4>6.3 去重默认策略</h4>
+  <h4>7.3 去重默认策略</h4>
   <p>此处设定的值是新预演的默认项；「内容去重」页可在每次预演前临时调整。
      「重置内容指纹索引」清空扫描缓存，下次预演重新全量扫描。</p>
 
-  <h4>6.4 Calibre ebook-meta 检测</h4>
+  <h4>7.4 Calibre ebook-meta 检测</h4>
   <p>安装 Calibre（<code class="inline">C:\Program Files\Calibre2\</code>）后重启书格，
      底部显示「已检测到」，CHM/DJVU/DOCX/HTML/RTF 等格式自动升级为真实内嵌元数据解析；
      未安装时静默降级为文件名解析，<b>不影响其他功能</b>。</p>
 </section>
 
-<!-- ============ 7 命令行 ============ -->
-<section id="s7">
-  <div class="sec-no">CHAPTER 07</div>
+<!-- ============ 8 命令行 ============ -->
+<section id="s8">
+  <div class="sec-no">CHAPTER 08</div>
   <h3>命令行手册</h3>
   <p>GUI 之外所有功能都有等价子命令（适合定时任务、批量场景）：</p>
 <pre>
@@ -331,6 +425,7 @@ D:\藏书\                  ← 藏书根目录
 <span class="c">book-organizer-lite.exe</span> dedup    --root "D:\藏书" --mode content --apply  <span class="cm"># 内容指纹去重</span>
 <span class="c">book-organizer-lite.exe</span> precheck --root "D:\藏书" --out reports  <span class="cm"># 导出预检双报告</span>
 <span class="c">book-organizer-lite.exe</span> meta     --root "D:\藏书"               <span class="cm"># 元数据清洗扫描</span>
+<span class="c">book-organizer-lite.exe</span> push-cwa --root "D:\藏书"               <span class="cm"># 复制藏书到 CWA 入库目录</span>
 <span class="c">book-organizer-lite.exe</span> history  --undo &lt;批次ID&gt;               <span class="cm"># 撤销指定批次</span>
 </pre>
   <table>
@@ -342,50 +437,6 @@ D:\藏书\                  ← 藏书根目录
     <tr><td>--by-isbn / --prefer-newest</td><td>ISBN 校验开关、保留最新开关（默认 ISBN 开）</td></tr>
   </table>
   <div class="warn">程序是 Windows GUI 子系统，双击无黑框；命令行调用时子命令的输出照常写入日志文件，台账同样落盘。</div>
-</section>
-
-<!-- ============ 8 CWA ============ -->
-<section id="s8">
-  <div class="sec-no">CHAPTER 08</div>
-  <h3>搭配 Calibre-Web-Automated</h3>
-  <p>书格定位为<b>入库前的预检、无损整理与安全去重层</b>；要建立「同书挂多格式、在线阅读、格式转换」的书目库，
-     在书格之后部署 Calibre-Web-Automated（CWA）：</p>
-
-  <h4>8.1 部署（已备好挂载脚本）</h4>
-  <p>目录 <code class="inline">D:\图书工具集\cwa\</code> 内已含 <code class="inline">docker-compose.yml</code> 与三个挂载目录：</p>
-<pre>
-D:\图书工具集\cwa\
-├─ docker-compose.yml    <span class="cm"># 挂载定义（已校验）</span>
-├─ config\               <span class="cm"># CWA 配置与数据库</span>
-├─ ingest\               <span class="cm"># 自动入库目录（处理后清空，勿放唯一原件）</span>
-└─ calibre-library\      <span class="cm"># Calibre 书目库（自动生成 metadata.db）</span>
-
-<span class="c">cd /d/图书工具集/cwa</span> &amp;&amp; <span class="c">docker compose up -d</span>
-<span class="cm"># 访问 http://localhost:8083  默认 admin / admin123，首次登录立即改密</span>
-</pre>
-
-  <h4>8.2 托盘助手（开机自启，推荐）</h4>
-  <p>随工具集附带 <code class="inline">D:\图书工具集\CwaTray\target\release\cwa-tray.exe</code>——双击一次即可：
-     自动拉起 Docker Desktop → 执行 <code class="inline">docker compose up -d</code> → 服务就绪后驻留系统托盘。</p>
-  <ul>
-    <li><b>托盘图标颜色</b>：绿色 = 服务可访问；黄色 = 启动中；红色 = 已停止；</li>
-    <li><b>右键菜单</b>：打开 CWA 网页 / 启动服务 / 停止服务 / 重启服务 / <b>开机自启</b>（勾选后写入注册表 Run 键）/ 退出助手；</li>
-    <li>退出助手<b>不会停止</b> CWA 服务；再次双击 exe 也不会产生重复实例；</li>
-    <li>运行日志在 <code class="inline">D:\图书工具集\cwa\tray-logs\cwa-tray.log</code>。</li>
-  </ul>
-  <div class="warn">国内网络拉取 CWA 镜像需走镜像源（Docker Hub 被污染时可直接拉不到）：
-     <code class="inline">docker pull docker.1ms.run/crocodilestick/calibre-web-automated:latest</code>，
-     然后 <code class="inline">docker tag docker.1ms.run/crocodilestick/calibre-web-automated:latest crocodilestick/calibre-web-automated:latest</code>。
-     镜像在本地后，托盘助手启动服务不再依赖外网。</div>
-
-  <h4>8.3 推荐工作流</h4>
-  <ol>
-    <li><b>书格预检</b>：对旧书库跑「导出预检双报告」，人工确认字节重复与内容重复；</li>
-    <li><b>书格整理</b>：执行整理入库，得到结构化、文件名干净的书库；</li>
-    <li><b>副本入 CWA</b>：把确认入库的<b>副本</b>放进 <code class="inline">cwa\ingest</code>，CWA 自动转 EPUB 并把同书多格式挂到同一条书目；</li>
-    <li><b>CWA 去重复核</b>：设置页开启格式感知与入库后扫描，Duplicates Manager 里用 One-Click Merge 合并格式。</li>
-  </ol>
-  <div class="danger">ingest 目录中的文件处理完成后<b>会被 CWA 删除</b>——务必只放副本，唯一原件先由书格整理归档。</div>
 </section>
 
 <!-- ============ 9 FAQ ============ -->

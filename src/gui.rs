@@ -28,6 +28,7 @@ enum Tab {
     Organize,
     Dedup,
     Metadata,
+    Cwa,
     History,
     Settings,
 }
@@ -38,6 +39,7 @@ impl Tab {
             Tab::Organize => "整理入库",
             Tab::Dedup => "内容去重",
             Tab::Metadata => "元数据清洗",
+            Tab::Cwa => "CWA 入库",
             Tab::History => "操作台账",
             Tab::Settings => "参数设置",
         }
@@ -47,6 +49,7 @@ impl Tab {
             Tab::Organize => "▦",
             Tab::Dedup => "◫",
             Tab::Metadata => "✎",
+            Tab::Cwa => "⇥",
             Tab::History => "◷",
             Tab::Settings => "⚙",
         }
@@ -56,6 +59,7 @@ impl Tab {
             Tab::Organize => "按内嵌元数据与规则集中归档，生成预演后按需执行，全程可撤销。",
             Tab::Dedup => "正文文本指纹 + 内容哈希 + ISBN 校验 + 模糊判重，拦截疑似增补版。",
             Tab::Metadata => "清洗广告词与网址污染，查看字段差异，安全回写带内嵌元数据的 EPUB。",
+            Tab::Cwa => "洗书完成后一键送入 Calibre-Web-Automated：自动转码、刮削、在线阅读。",
             Tab::History => "批次台账、撤销、失败重试、剔除单项与 CSV 导出。",
             Tab::Settings => "目录模板、命名规则、输出位置、去重阈值与在线核对设置。",
         }
@@ -69,6 +73,7 @@ enum GuiEvent {
     MetaWrite(Result<writeback::MetadataWriteResult, String>),
     Lookup(Result<(usize, rules::Meta), String>),
     Precheck(Result<content_dedup::PrecheckReports, String>),
+    CwaPush(Result<String, String>),
 }
 
 struct Confirm {
@@ -102,6 +107,9 @@ pub struct GuiApp {
     status_err: bool,
     root_hint_dismissed: bool,
     confirm: Option<Confirm>,
+    cwa_ingest: String,
+    cwa_auto_push: bool,
+    cwa_pushing: bool,
     tx: mpsc::Sender<GuiEvent>,
     rx: mpsc::Receiver<GuiEvent>,
     last_poll: f64,
@@ -151,6 +159,8 @@ impl GuiApp {
         let cfg = state.get_config();
         let root = startup_root.unwrap_or_else(|| cfg.root.clone());
         let (tx, rx) = mpsc::channel();
+        let cwa_ingest = cfg.cwa_ingest_dir.clone();
+        let cwa_auto_push = cfg.cwa_auto_push;
         let mut ui = Self {
             history: state.history(100)?,
             state,
@@ -168,6 +178,9 @@ impl GuiApp {
             status_err: false,
             root_hint_dismissed: false,
             confirm: None,
+            cwa_ingest,
+            cwa_auto_push,
+            cwa_pushing: false,
             tx,
             rx,
             last_poll: 0.0,
@@ -419,6 +432,13 @@ impl GuiApp {
                     ),
                     Err(e) => self.notice(e, true),
                 },
+                GuiEvent::CwaPush(res) => {
+                    self.cwa_pushing = false;
+                    match res {
+                        Ok(msg) => self.notice(msg, false),
+                        Err(e) => self.notice(e, true),
+                    }
+                }
                 GuiEvent::Lookup(res) => match res {
                     Ok((i, m)) => {
                         if self.meta.selected == Some(i) {
@@ -465,7 +485,8 @@ impl GuiApp {
                 ui.add_space(26.0);
                 ui.label(RichText::new("工作区").size(11.0).color(Color32::from_rgb(132, 152, 186)));
                 ui.add_space(6.0);
-                for tab in [Tab::Organize, Tab::Dedup, Tab::Metadata, Tab::History, Tab::Settings] {
+                // 侧栏按电子书处理流程排序：整理 → 去重 → 清洗 → 送入 CWA → 台账 → 设置
+                for tab in [Tab::Organize, Tab::Dedup, Tab::Metadata, Tab::Cwa, Tab::History, Tab::Settings] {
                     let active = self.tab == tab;
                     let fill = if active { ACCENT } else { Color32::TRANSPARENT };
                     let txt = if active { Color32::WHITE } else { Color32::from_rgb(208, 218, 235) };
@@ -958,6 +979,84 @@ impl GuiApp {
         });
     }
 
+    /// CWA 入库工作区：按电子书处理流程，排在元数据清洗之后。
+    fn render_cwa(&mut self, ui: &mut egui::Ui) {
+        let (mut browse, mut save, mut push) = (false, false, false);
+        Self::card(ui, "CWA 入库通道", |ui| {
+            ui.label(RichText::new(
+                "书格负责「洗书」（整理 · 去重 · 清洗元数据），CWA 负责「入库」（自动转码 EPUB、刮削封面简介、网页在线阅读）。\
+                 点击推送会把藏书中的电子书【复制】到 CWA 监控目录，原件始终留在书库；CWA 处理完成后会自动清空该目录。")
+                .size(12.0).color(MUTED));
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                ui.label("CWA 入库目录");
+                ui.add(egui::TextEdit::singleline(&mut self.cwa_ingest).desired_width(340.0)
+                    .hint_text(r"例如 D:\图书工具集\cwa\ingest"));
+                if ui.button("浏览…").clicked() { browse = true; }
+            });
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.checkbox(&mut self.cwa_auto_push, "整理批次执行完成后自动送入 CWA");
+                ui.add_space(14.0);
+                if Self::primary(ui, "保存通道设置") { save = true; }
+            });
+        });
+        ui.add_space(12.0);
+        Self::card(ui, "手动推送", |ui| {
+            ui.horizontal_wrapped(|ui| {
+                ui.set_enabled(!self.cwa_pushing);
+                if Self::primary(ui, if self.cwa_pushing { "推送中…" } else { "立即推送全部藏书到 CWA" }) {
+                    push = true;
+                }
+                ui.set_enabled(true);
+                ui.add_space(10.0);
+                ui.label(RichText::new("按整理引擎同一份格式白名单扫描书库；同名文件自动跳过，不覆盖。").size(11.5).color(MUTED));
+            });
+        });
+        if browse {
+            if let Some(dir) = rfd::FileDialog::new().set_title("选择 CWA 入库目录（cwa\\ingest）").pick_folder() {
+                self.cwa_ingest = dir.to_string_lossy().into_owned();
+            }
+        }
+        if save {
+            let mut cfg = self.state.get_config();
+            cfg.cwa_ingest_dir = self.cwa_ingest.trim().to_owned();
+            cfg.cwa_auto_push = self.cwa_auto_push;
+            match self.state.save_config(cfg.clone()) {
+                Ok(_) => self.notice("CWA 入库通道设置已保存。", false),
+                Err(e) => self.notice(e, true),
+            }
+        }
+        if push {
+            self.save_root();
+            // 推送前先保存通道设置，避免"改了路径没保存就推送"的落差
+            let mut cfg = self.state.get_config();
+            cfg.cwa_ingest_dir = self.cwa_ingest.trim().to_owned();
+            cfg.cwa_auto_push = self.cwa_auto_push;
+            if let Err(e) = self.state.save_config(cfg) {
+                self.notice(e, true);
+                return;
+            }
+            let root = self.root.clone();
+            let state = self.state.clone();
+            let tx = self.tx.clone();
+            self.cwa_pushing = true;
+            self.notice("正在把藏书复制到 CWA 入库目录…", false);
+            std::thread::spawn(move || {
+                let res = state.push_to_cwa(&root)
+                    .map(|r| r.summary())
+                    .map_err(|e| e);
+                let _ = tx.send(GuiEvent::CwaPush(res));
+            });
+        }
+        ui.add_space(12.0);
+        Self::card(ui, "推荐工作流", |ui| {
+            ui.label(RichText::new("① 新书放进待整理目录 → ② 整理入库 → ③ 内容去重 → ④ 元数据清洗 → ⑤ 送入 CWA → ⑥ CWA 自动转码并上架，打开 http://localhost:8083 在线阅读。").size(12.5).color(TEXT));
+            ui.add_space(6.0);
+            ui.label(RichText::new("CWA 服务由托盘助手（cwa-tray.exe）负责启动；若托盘为黄色/红色，先右键托盘图标「启动服务」。").size(11.5).color(MUTED));
+        });
+    }
+
     fn render_history(&mut self, ui: &mut egui::Ui) {
         Self::card(ui, "批次台账（点击行查看明细）", |ui| {
             if ui.button("刷新台账").clicked() {
@@ -1267,6 +1366,7 @@ impl eframe::App for GuiApp {
                         Tab::Organize => self.render_organize(ui),
                         Tab::Dedup => self.render_dedup(ui),
                         Tab::Metadata => self.render_metadata(ui),
+                        Tab::Cwa => self.render_cwa(ui),
                         Tab::History => self.render_history(ui),
                         Tab::Settings => self.render_settings(ui),
                     }

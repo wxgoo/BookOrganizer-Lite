@@ -5,6 +5,7 @@ mod app;
 mod book_organizer;
 mod calibre_cli;
 mod content_dedup;
+mod cwa;
 mod gui;
 mod index;
 mod manual_window;
@@ -101,6 +102,15 @@ enum Commands {
         limit: usize,
         #[arg(long)]
         json: bool,
+        #[arg(long)]
+        data: Option<PathBuf>,
+    },
+    /// 送入 CWA 书库：把藏书复制到 Calibre-Web-Automated 入库目录
+    PushCwa {
+        #[arg(long)]
+        root: String,
+        #[arg(long)]
+        ingest: Option<String>,
         #[arg(long)]
         data: Option<PathBuf>,
     },
@@ -266,6 +276,20 @@ fn main() -> Result<(), String> {
                     println!("  {} → {}  [{}]", item.name, item.cleaned_name, item.reason);
                     println!("    书名: {} | 作者: {} | 分类: {}/{}", item.title, item.author, item.category, item.subcategory);
                 }
+            }
+            Ok(())
+        }
+        Commands::PushCwa { root, ingest, data } => {
+            let state = AppState::new(default_data_dir(data))?;
+            if let Some(dir) = ingest {
+                let mut cfg = state.get_config();
+                cfg.cwa_ingest_dir = dir;
+                state.save_config(cfg)?;
+            }
+            let report = state.push_to_cwa(&root)?;
+            println!("CWA 入库完成：{}", report.summary());
+            for e in report.errors.iter().take(5) {
+                println!("  失败：{e}");
             }
             Ok(())
         }

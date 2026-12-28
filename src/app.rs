@@ -31,6 +31,10 @@ pub struct AppConfig {
     pub dedup_by_isbn: bool,
     pub dedup_format_aware: bool,
     pub dedup_retain_policy: String,
+    /// CWA（Calibre-Web-Automated）入库监控目录，如 D:\图书工具集\cwa\ingest
+    pub cwa_ingest_dir: String,
+    /// 整理批次执行完成后自动送入 CWA
+    pub cwa_auto_push: bool,
 }
 
 impl Default for AppConfig {
@@ -47,6 +51,8 @@ impl Default for AppConfig {
             dedup_by_isbn: true,
             dedup_format_aware: true,
             dedup_retain_policy: content_dedup::RetainPolicy::BestMetadata.as_str().into(),
+            cwa_ingest_dir: String::new(),
+            cwa_auto_push: false,
         }
     }
 }
@@ -400,6 +406,16 @@ impl AppState {
         let batch_for_thread = batch.clone();
         let state_id = id.to_owned();
         let state_controls = self.controls.clone();
+        // 整理/重试执行完成后按配置自动送入 CWA（复制，不动原件）
+        let cfg = self.get_config();
+        let auto_push = (req.action == "apply" || req.action == "retry")
+            && cfg.cwa_auto_push
+            && !cfg.cwa_ingest_dir.trim().is_empty();
+        let auto = if auto_push {
+            Some((PathBuf::from(cfg.cwa_ingest_dir.trim()), cfg.settings.clone()))
+        } else {
+            None
+        };
         std::thread::spawn(move || {
             let _pause_guard = engine::install_pause_flag(pause.clone());
             let progress: &(dyn Fn(&store::BookBatch) + Send + Sync) = &|_b: &store::BookBatch| {};
@@ -419,6 +435,18 @@ impl AppState {
             }
             task_batch.paused = false;
             task_batch.summarize();
+            if let (Some((ingest, settings)), true) = (&auto, task_batch.status == "executed") {
+                let root = PathBuf::from(&task_batch.root);
+                let line = match crate::cwa::push_library(&root, ingest, &settings) {
+                    Ok(report) => format!("CWA：{}", report.summary()),
+                    Err(e) => format!("CWA 自动入库失败：{e}"),
+                };
+                if task_batch.warning.is_empty() {
+                    task_batch.warning = line;
+                } else {
+                    task_batch.warning = format!("{}；{}", task_batch.warning, line);
+                }
+            }
             let current = state_controls.lock().unwrap().get(&state_id)
                 .is_some_and(|c| Arc::ptr_eq(&c.cancel, &control.cancel));
             if current {
@@ -644,6 +672,17 @@ impl AppState {
         };
         let dir = out_dir.unwrap_or_else(|| self.data_dir.join("precheck"));
         content_dedup::export_precheck_reports(&self.index, &root, &cfg.settings, &opts, &dir)
+    }
+
+    /// 送入 CWA 书库：把藏书（复制）送入 Calibre-Web-Automated 入库监控目录。
+    pub fn push_to_cwa(&self, root_str: &str) -> Result<crate::cwa::PushReport, String> {
+        let cfg = self.get_config();
+        if cfg.cwa_ingest_dir.trim().is_empty() {
+            return Err("请先在「CWA 入库」工作区填写 CWA 入库目录".into());
+        }
+        let root_input = if root_str.trim().is_empty() { cfg.root.as_str() } else { root_str };
+        let root = self.index.authorize(root_input)?;
+        crate::cwa::push_library(&root, Path::new(cfg.cwa_ingest_dir.trim()), &cfg.settings)
     }
 
     pub fn export_csv(&self, id: &str, dest: &Path) -> Result<usize, String> {

@@ -1,6 +1,6 @@
 [package]
 name = "book-organizer-lite"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 license = "Apache-2.0"
 description = "独立图书整理工具：整理分类、智能去重、元数据清洗与回写"
